@@ -6,7 +6,7 @@
 // multiplier. Pure logic, no DOM — the autotest plays this directly.
 import { makeRng, rngInt, rngPick, rngShuffle, seedFromString } from './random.js';
 import {
-  PANEL_W, PANEL_H, TYPE_GROUP, TYPE_COLORS, DIFFS, SCENES,
+  PANEL_W, PANEL_H, TYPE_GROUP, TYPE_COLORS, DIFFS, SCENES, GROUPS,
   LEVEL_COUNT, MEDAL_MAX, levelScene, levelDiff, levelSeed,
 } from './data-scenes.js';
 
@@ -91,6 +91,32 @@ function chooseShifts(objects, diff, rng) {
   return rngShuffle(rng, chosen.slice(0, diff.shifts));
 }
 
+// Every shift must read fairly in a screenshot: after panel clamping, a
+// move/decoy displacement below MIN_SHIFT_PX is pushed back out along its
+// own direction (flipping axis at corners) so no difference hides under
+// ~14 panel px. Kinds, counts and scoring are untouched.
+export const MIN_SHIFT_PX = 14;
+function ensureMinShift(obj, dx, dy) {
+  const clamp = (x, y) => [
+    Math.max(16 - obj.x, Math.min(PANEL_W - 16 - obj.x, x)),
+    Math.max(14 - obj.y, Math.min(PANEL_H - 14 - obj.y, y)),
+  ];
+  [dx, dy] = clamp(dx, dy);
+  if (Math.hypot(dx, dy) >= MIN_SHIFT_PX) return [dx, dy];
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len || 1; const uy = dy / len;
+  [dx, dy] = clamp(Math.round(ux * MIN_SHIFT_PX), Math.round(uy * MIN_SHIFT_PX));
+  if (Math.hypot(dx, dy) < MIN_SHIFT_PX) [dx, dy] = clamp(-Math.round(ux * MIN_SHIFT_PX), dy);
+  if (Math.hypot(dx, dy) < MIN_SHIFT_PX) [dx, dy] = clamp(dx, -Math.round(uy * MIN_SHIFT_PX) || MIN_SHIFT_PX);
+  // Integer rounding can land a hair under the floor; nudge the dominant
+  // axis out by 1px steps until the floor is truly met.
+  for (let i = 0; i < 4 && Math.hypot(dx, dy) < MIN_SHIFT_PX; i++) {
+    if (Math.abs(dx) >= Math.abs(dy)) [dx, dy] = clamp(dx + Math.sign(dx || 1), dy);
+    else [dx, dy] = clamp(dx, dy + Math.sign(dy || 1));
+  }
+  return [dx, dy];
+}
+
 function makeShift(obj, objects, diff, rng, usedSwap) {
   const roll = rng();
   if (roll < 0.22) {
@@ -107,12 +133,7 @@ function makeShift(obj, objects, diff, rng, usedSwap) {
   }
   const ang = rng() * Math.PI * 2;
   const dist = rngInt(rng, diff.move[0], diff.move[1]);
-  let dx = Math.round(Math.cos(ang) * dist);
-  let dy = Math.round(Math.sin(ang) * dist * 0.7);
-  // Keep the shifted object inside the panel.
-  dx = Math.max(16 - obj.x, Math.min(PANEL_W - 16 - obj.x, dx));
-  dy = Math.max(14 - obj.y, Math.min(PANEL_H - 14 - obj.y, dy));
-  if (Math.abs(dx) < 8 && Math.abs(dy) < 8) dx = dx >= 0 ? 14 : -14;
+  const [dx, dy] = ensureMinShift(obj, Math.round(Math.cos(ang) * dist), Math.round(Math.sin(ang) * dist * 0.7));
   return { objId: obj.id, kind: 'move', dx, dy, drot: 0, found: false, group: obj.group };
 }
 
@@ -131,10 +152,9 @@ export function makeLevel(sceneIdx, diffIdx, seed) {
   const decoys = decoyPool.slice(0, diff.decoys).map((o, i) => {
     const ang = rng() * Math.PI * 2;
     const dist = rngInt(rng, diff.move[0], diff.move[1]);
+    const [dx, dy] = ensureMinShift(o, Math.round(Math.cos(ang) * dist), Math.round(Math.sin(ang) * dist * 0.7));
     return {
-      idx: i, objId: o.id,
-      dx: Math.max(16 - o.x, Math.min(PANEL_W - 16 - o.x, Math.round(Math.cos(ang) * dist))),
-      dy: Math.max(14 - o.y, Math.min(PANEL_H - 14 - o.y, Math.round(Math.sin(ang) * dist * 0.7))),
+      idx: i, objId: o.id, dx, dy,
       bornAt: 0, state: 'shifted', // shifted -> gliding -> home
     };
   });
@@ -234,7 +254,7 @@ export function clickAt(game, lx, ly, now) {
       game.timeLeft = Math.max(0, game.timeLeft - DECOY_PENALTY);
       breakStreak(game);
       game.wrongFx = { x: lx, y: ly, until: now + 600, decoy: true };
-      setMsg(game, 'DECOY! Geseran palsu — -10 detik, rantai putus', 'bad', now);
+      setMsg(game, 'DECOY! Geseran palsu / fake shift — -10 detik/s, rantai putus / chain broken', 'bad', now);
       return { kind: 'decoy', decoy };
     }
   }
@@ -264,8 +284,8 @@ export function clickAt(game, lx, ly, now) {
     if (game.mode === 'endless') game.timeLeft += 4;
     game.findFx.push({ shift: best, until: now + 700 });
     setMsg(game, chained
-      ? `RANTAI ${best.group} 3/3 — pengali naik ×${game.mult}! +${gained}`
-      : `GESER ketemu! +${gained} (rantai ${best.group} ${game.streakCount}/3)`, 'good', now);
+      ? `RANTAI / CHAIN ${best.group} 3/3 — pengali naik / multiplier up ×${game.mult}! +${gained}`
+      : `GESER ketemu / shift found! +${gained} (rantai / chain ${best.group} ${game.streakCount}/3)`, 'good', now);
     maybePhase2(game, now);
     if (remaining(game) === 0) {
       game.over = true; game.won = true;
@@ -278,7 +298,7 @@ export function clickAt(game, lx, ly, now) {
   game.timeLeft = Math.max(0, game.timeLeft - WRONG_PENALTY);
   breakStreak(game);
   game.wrongFx = { x: lx, y: ly, until: now + 600, decoy: false };
-  setMsg(game, 'Bukan geseran — -5 detik, rantai putus', 'bad', now);
+  setMsg(game, 'Bukan geseran / not a shift — -5 detik/s, rantai putus / chain broken', 'bad', now);
   return { kind: 'wrong' };
 }
 
@@ -298,14 +318,14 @@ function maybePhase2(game, now) {
   const shiftedIds = new Set(game.level.shifts.map((s) => s.objId));
   const pool = rngShuffle(rng, game.level.objects.filter((o) => !shiftedIds.has(o.id) && o.layer >= 2));
   for (const o of pool.slice(0, 2)) {
+    const [dx, dy] = ensureMinShift(o, rngInt(rng, -30, 30) || 18, rngInt(rng, -18, 18));
     game.level.decoys.push({
-      idx: game.level.decoys.length, objId: o.id,
-      dx: rngInt(rng, -30, 30) || 18, dy: rngInt(rng, -18, 18),
+      idx: game.level.decoys.length, objId: o.id, dx, dy,
       bornAt: now, state: 'shifted',
     });
   }
   game.timeLeft += 30;
-  setMsg(game, 'FASE 2 — GESER LAGI! Sisa geseran berpindah tempat (+30 detik)', 'warn', now);
+  setMsg(game, 'FASE 2 / PHASE 2 — GESER LAGI! Sisa geseran berpindah (+30 dtk) / shifts moved again (+30s)', 'warn', now);
 }
 
 export function useHint(game, now) {
@@ -316,7 +336,7 @@ export function useHint(game, now) {
   const rng = makeRng((game.level.seed ^ (game.foundCount * 131 + game.hintsLeft * 17)) >>> 0);
   const shift = open[Math.floor(rng() * open.length)];
   game.hintFx = { shift, until: now + 1400 };
-  setMsg(game, `Petunjuk: cari geseran ${shift.group} yang berdenyut`, 'warn', now);
+  setMsg(game, `Petunjuk / hint: cari geseran ${shift.group} (${GROUPS[shift.group].en}) yang berdenyut / find the pulsing shift`, 'warn', now);
   return shift;
 }
 
@@ -327,7 +347,7 @@ export function tick(game, dtSec, now) {
   for (const decoy of game.level.decoys) {
     if (decoy.state === 'shifted' && now - decoy.bornAt >= DECOY_REVERT_MS) {
       decoy.state = 'gliding'; decoy.glideAt = now;
-      setMsg(game, 'Decoy kembali sendiri — untung tidak diklik!', 'warn', now);
+      setMsg(game, 'Decoy kembali sendiri / going home — untung tidak diklik / good, not clicked!', 'warn', now);
     } else if (decoy.state === 'gliding' && now - decoy.glideAt >= DECOY_GLIDE_MS) {
       decoy.state = 'home';
     }

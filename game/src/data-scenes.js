@@ -51,7 +51,7 @@ export const TYPE_COLORS = {
 export const DIFFS = [
   { id: 'santai', name: 'SANTAI', en: 'Easy', shifts: 10, decoys: 1, hints: 3, seconds: 240, move: [30, 46], rot: [40, 75], tol: 32 },
   { id: 'seru', name: 'SERU', en: 'Normal', shifts: 15, decoys: 2, hints: 2, seconds: 210, move: [22, 36], rot: [32, 60], tol: 28 },
-  { id: 'gila', name: 'GILA', en: 'Hard', shifts: 20, decoys: 3, hints: 1, seconds: 180, move: [16, 28], rot: [24, 48], tol: 24 },
+  { id: 'gila', name: 'GILA', en: 'Hard', shifts: 20, decoys: 3, hints: 1, seconds: 180, move: [16, 28], rot: [30, 48], tol: 24 },
 ];
 
 // 12 scenes. bg: rooftop | harbor | terrace | interior | park.

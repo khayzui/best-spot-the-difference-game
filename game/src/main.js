@@ -53,7 +53,7 @@ function startCampaign(levelIdx) {
   state.screen = 'hunt';
   state.paused = false;
   state.crosshair = null;
-  announce(`Level ${levelIdx + 1}: ${state.game.level.scene.name}. Temukan ${state.game.level.shifts.length} geseran.`);
+  announce(`Level ${levelIdx + 1}: ${state.game.level.scene.name}. Temukan ${state.game.level.shifts.length} geseran / find ${state.game.level.shifts.length} shifts.`);
 }
 
 function startDaily() {
@@ -99,10 +99,10 @@ function finishIfOver() {
       applyWin(state.save, -1, game.medalStars, game.score, game);
       storeSave();
     }
-    announce(`Menang! Skor ${game.score}.`);
+    announce(`Menang! Skor ${game.score}. / You win! Score ${game.score}.`);
   } else {
     sfx('lose');
-    announce('Waktu habis.');
+    announce('Waktu habis. / Time is up.');
   }
 }
 
@@ -165,9 +165,9 @@ canvas.addEventListener('pointerdown', (ev) => {
     // Bottom buttons.
     if (p.y >= 656 && p.y <= 696) {
       if (p.x >= 700 && p.x < 818) { if (useHint(game, now)) sfx('hint'); return; }
-      if (p.x >= 828 && p.x < 946) { state.paused = true; return; }
-      if (p.x >= 928 && p.x < 1046) { restart(); return; }
-      if (p.x >= 1036 && p.x < 1154) { toMenu(); return; }
+      if (p.x >= 830 && p.x < 948) { state.paused = true; return; }
+      if (p.x >= 960 && p.x < 1078) { restart(); return; }
+      if (p.x >= 1090 && p.x < 1208) { toMenu(); return; }
     }
     const local = panelLocal(p);
     if (local) huntClick(local.lx, local.ly);

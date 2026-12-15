@@ -57,7 +57,7 @@ export function stageHuntShot() {
   const decoy = [...level.decoys].sort((a2, b2) =>
     level.objects.find((o) => o.id === b2.objId).s - level.objects.find((o) => o.id === a2.objId).s)[0];
   decoy.state = 'gliding';
-  decoy.glideAt = now - 180;
+  decoy.glideAt = now - 120;
   decoy.bornAt = now - 3200;
   game.timeLeft = 161; // 02:41 on the clock
   game.msg = '';
@@ -80,7 +80,7 @@ export function stageBossShot() {
   const rest = game.level.shifts.find((s) => !s.found);
   findShift(game, rest, now); // 11 found
   game.timeLeft = 97; // 01:37
-  game.msg = 'FASE 2 — GESER LAGI! Sisa geseran berpindah tempat (+30 detik)';
+  game.msg = 'FASE 2 / PHASE 2 — GESER LAGI! Sisa geseran berpindah (+30 dtk) / shifts moved again (+30s)';
   game.msgKind = 'warn';
   game.msgUntil = now + 100000;
   return game;

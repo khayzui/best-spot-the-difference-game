@@ -6,10 +6,10 @@
 
 **36 levels · 540 shifts · 108 medals · 12 Indonesian scenes · decoy shifts that glide home on their own · chain streak multiplier to ×5 — a spot-the-difference game where the differences MOVE: objects shift position, rotate or swap places between the two pictures, some shifts are decoys that revert by themselves (click one and lose 10 seconds), and finding 3 shifts of one group in a row raises your score multiplier. Hunt through the night market before the stall lights go out at dawn — the last market, Pasar Terakhir, even re-shifts everything left halfway through (FASE 2).**
 
-![Mid-hunt in Pasar Malam (SERU): 8 green markers placed, 7 shifts still unfound, counter SISA 7/15, timer 02:41, streak multiplier ×3 with chain RODA 2/3, and a decoy caught gliding home with its dashed trail under the AWAS DECOY warning](screenshots/1-hunt.jpg)
+![Mid-hunt in Pasar Malam (SERU/Normal): 8 shifts found, 7 still unfound, counter SISA GESERAN/LEFT 7/15, timer 02:41, streak multiplier ×3 with chain MAKANAN (food) 2/3, and a decoy caught gliding home with its dashed trail and DECOY kembali/going home label under the bilingual AWAS DECOY warning](screenshots/1-hunt.jpg)
 ![Campaign map: 36 levels across 12 Indonesian scenes, 47/108 medals collected, Daily Geser and Endless Geser mode cards, and the how-to-win panel](screenshots/2-campaign.jpg)
 ![Medal cabinet: all 108 campaign medals, the 12-scene roster with per-scene medal counts, and lifetime stats — shifts found, decoys hit, best chain](screenshots/3-medals.jpg)
-![Boss scene Pasar Terakhir in FASE 2: 11 markers placed, 9 shifts left after everything re-shifted, multiplier ×4, timer 01:37](screenshots/4-boss.jpg)
+![Boss scene Pasar Terakhir in FASE 2/PHASE 2: 11 shifts found, 9 left after everything re-shifted, multiplier ×4, chain TUMBUH (plants) 1/3, timer 01:37](screenshots/4-boss.jpg)
 
 ## How it plays
 
@@ -54,4 +54,6 @@ Keyboard: arrow keys move the mirrored crosshair, Enter/Space clicks, H hint, P 
 
 - Plain ES modules on a 1280×720 canvas; deterministic seeded RNG (mulberry32) — no `Math.random` in the render path, so every level and screenshot is reproducible.
 - Scenes are layered procedural canvas art (sky, silhouettes, stall shelves, ground) with ~65 objects per scene; shifts, decoys and chains are generated from the scene/difficulty data tables.
+- The whole UI is bilingual (Indonesian + English labels on every screen — HUD, campaign map, medal cabinet, menu, pause/win/lose) while the 12 scene names stay Indonesian.
+- Fairness floors: every move/decoy shift displaces at least 14 panel px after clamping and rotations at least 30° on Hard, so no difference hides below screenshot readability; found markers are clamped inside their panel and nudged apart with leader lines when two would overlap.
 - `game/src/shots.js` stages the four screenshots from real game states and runs the headless autotest (`?autotest=1`): perfect play wins sampled levels, decoy/chain/hint/boss-phase rules verified, 0 errors.
