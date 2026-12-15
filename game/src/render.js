@@ -252,35 +252,114 @@ function drawBackground(ctx, scene, seed) {
 
   ctx.fillStyle = scene.far;
   if (scene.bg === 'rooftop') {
-    // Rooftop silhouettes with pitched roofs and windows.
+    // Rooftop silhouettes with pitched roofs and windows. v3: denser lit
+    // windows, rooftop clutter (chimney / tank / antenna), a clothesline,
+    // and a warm shopfront row behind the lower shelf so the mid-band
+    // reads as a living night market instead of an empty silhouette.
+    const roofs = [];
     let x = -10;
     while (x < PANEL_W) {
       const w = 70 + rnd() * 70; const h = 60 + rnd() * 70;
+      roofs.push({ x, w, top: 300 - h });
       ctx.fillRect(x, 300 - h, w, h + 60);
       ctx.beginPath();
       ctx.moveTo(x - 6, 300 - h); ctx.lineTo(x + w / 2, 300 - h - 26); ctx.lineTo(x + w + 6, 300 - h);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,211,77,0.75)';
+      // Rim light on the roof edge + seeded rooftop clutter.
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x - 6, 300 - h); ctx.lineTo(x + w / 2, 300 - h - 26); ctx.lineTo(x + w + 6, 300 - h); ctx.stroke();
+      ctx.fillStyle = scene.far;
+      const clutter = rnd();
+      const cx = x + 12 + rnd() * Math.max(8, w - 30);
+      if (clutter < 0.34) { // chimney
+        ctx.fillRect(cx, 300 - h - 34, 9, 20);
+        ctx.fillRect(cx - 2, 300 - h - 37, 13, 4);
+      } else if (clutter < 0.67) { // water tank on legs
+        ctx.fillRect(cx, 300 - h - 30, 18, 13);
+        ctx.fillRect(cx + 2, 300 - h - 17, 3, 9); ctx.fillRect(cx + 13, 300 - h - 17, 3, 9);
+      } else { // antenna
+        ctx.fillRect(cx, 300 - h - 38, 2.5, 26);
+        ctx.fillRect(cx - 7, 300 - h - 34, 16, 2); ctx.fillRect(cx - 5, 300 - h - 28, 12, 2);
+      }
       for (let wy = 300 - h + 14; wy < 330; wy += 22) {
         for (let wx = x + 10; wx < x + w - 10; wx += 20) {
-          if (rnd() < 0.55) ctx.fillRect(wx, wy, 8, 10);
+          if (rnd() < 0.72) {
+            ctx.fillStyle = rnd() < 0.78 ? 'rgba(255,211,77,0.88)' : 'rgba(168,200,255,0.55)';
+            ctx.fillRect(wx, wy, 8, 10);
+            ctx.fillStyle = 'rgba(20,16,40,0.55)';
+            ctx.fillRect(wx + 3.5, wy, 1.2, 10);
+          }
         }
       }
       ctx.fillStyle = scene.far;
       x += w + 8;
     }
+    // Clothesline between two roofs: small laundry flags on a sagging line.
+    if (roofs.length >= 2) {
+      const r0 = roofs[0]; const r1 = roofs[roofs.length - 1];
+      const y0 = r0.top - 6; const y1 = r1.top - 6;
+      ctx.strokeStyle = 'rgba(240,240,255,0.35)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let lx = r0.x + r0.w * 0.4; lx <= r1.x + r1.w * 0.6; lx += 16) {
+        const t = (lx - (r0.x + r0.w * 0.4)) / Math.max(1, (r1.x + r1.w * 0.6) - (r0.x + r0.w * 0.4));
+        const ly = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * 12;
+        if (lx === r0.x + r0.w * 0.4) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+      }
+      ctx.stroke();
+      const laundry = ['#e86bd8', '#7be0c3', '#ffd34d', '#ff8a5c', '#a8c8ff', '#f2f2f2'];
+      for (let i = 0; i < 7; i++) {
+        const t = 0.12 + i * 0.13;
+        const lx = (r0.x + r0.w * 0.4) + ((r1.x + r1.w * 0.6) - (r0.x + r0.w * 0.4)) * t;
+        const ly = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * 12;
+        ctx.fillStyle = laundry[Math.floor(rnd() * laundry.length)];
+        ctx.globalAlpha = 0.9;
+        ctx.fillRect(lx - 5, ly, 10, 8 + rnd() * 4);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // Warm shopfront row behind the lower shelf (mid-band fill).
+    for (let i = 0; i < 4; i++) {
+      const sx = 26 + i * 142 + rnd() * 10;
+      const sw = 108 + rnd() * 18;
+      ctx.fillStyle = 'rgba(255,190,90,0.20)';
+      ctx.fillRect(sx, 262, sw, 64);
+      ctx.fillStyle = 'rgba(255,211,120,0.30)';
+      ctx.fillRect(sx + 8, 272, sw - 16, 40);
+      ctx.strokeStyle = 'rgba(30,20,50,0.6)'; ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 8, 272, sw - 16, 40);
+      ctx.beginPath(); ctx.moveTo(sx + sw / 2, 272); ctx.lineTo(sx + sw / 2, 312); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,200,0.5)';
+      ctx.fillRect(sx + 18, 254, sw - 36, 7);
+    }
   } else if (scene.bg === 'harbor') {
-    // Masts and distant hulls over water.
+    // Masts and distant hulls over water. v3: lighthouse + beam, mast
+    // lanterns, denser reflections.
     for (let i = 0; i < 7; i++) {
       const x = 30 + i * 82 + rnd() * 20;
       ctx.fillRect(x, 150 + rnd() * 30, 4, 130);
       ctx.beginPath();
       ctx.moveTo(x - 26, 300); ctx.lineTo(x + 30, 300); ctx.lineTo(x + 18, 318); ctx.lineTo(x - 14, 318);
       ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,211,77,0.85)';
+      ctx.beginPath(); ctx.arc(x + 2, 158 + rnd() * 26, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = scene.far;
     }
+    // Lighthouse silhouette with a soft beam.
+    const lx = PANEL_W - 64;
+    ctx.fillStyle = scene.far;
+    ctx.fillRect(lx, 196, 16, 104);
+    ctx.fillRect(lx - 3, 188, 22, 10);
+    ctx.fillStyle = 'rgba(255,230,160,0.9)';
+    ctx.fillRect(lx + 4, 190, 8, 6);
+    ctx.fillStyle = 'rgba(255,230,160,0.10)';
+    ctx.beginPath(); ctx.moveTo(lx + 4, 193); ctx.lineTo(lx - 170, 168); ctx.lineTo(lx - 170, 224); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 34; i++) {
       ctx.fillRect(rnd() * PANEL_W, 330 + rnd() * 120, 16 + rnd() * 22, 2.5);
+    }
+    ctx.fillStyle = 'rgba(255,211,77,0.22)';
+    for (let i = 0; i < 10; i++) {
+      ctx.fillRect(rnd() * PANEL_W, 336 + rnd() * 110, 10 + rnd() * 16, 2);
     }
   } else if (scene.bg === 'terrace') {
     // Rice terrace steps.
@@ -299,6 +378,21 @@ function drawBackground(ctx, scene, seed) {
       ctx.fillRect(x, 190 + rnd() * 20, 4, 44);
       ctx.beginPath(); ctx.arc(x + 2, 186 + rnd() * 14, 15, 0, Math.PI * 2); ctx.fill();
     }
+    // v3: field hut + birds + water sparkle on the steps.
+    ctx.fillStyle = '#6e452a';
+    ctx.fillRect(452, 196, 52, 34);
+    ctx.beginPath(); ctx.moveTo(444, 196); ctx.lineTo(478, 176); ctx.lineTo(512, 196); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3d2817'; ctx.fillRect(470, 208, 14, 22);
+    ctx.strokeStyle = 'rgba(30,60,40,0.65)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const bx = 60 + i * 96 + rnd() * 30; const by = 60 + rnd() * 50;
+      ctx.beginPath();
+      ctx.moveTo(bx - 8, by); ctx.quadraticCurveTo(bx - 3, by - 5, bx, by);
+      ctx.quadraticCurveTo(bx + 3, by - 5, bx + 8, by);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 18; i++) ctx.fillRect(rnd() * PANEL_W, 258 + rnd() * 150, 12 + rnd() * 18, 2);
   } else if (scene.bg === 'park') {
     ctx.fillStyle = '#3a7a4a';
     for (let i = 0; i < 8; i++) {
@@ -307,6 +401,21 @@ function drawBackground(ctx, scene, seed) {
       ctx.beginPath(); ctx.arc(x + 3, 222, 30 + rnd() * 10, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x - 16, 240, 20, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x + 22, 240, 20, 0, Math.PI * 2); ctx.fill();
+    }
+    // v3: lamp posts with glow pools + bench silhouettes.
+    for (const lx of [110, 300, 480]) {
+      ctx.fillStyle = '#24382a';
+      ctx.fillRect(lx, 268, 4, 62);
+      ctx.beginPath(); ctx.arc(lx + 2, 262, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,160,0.85)';
+      ctx.beginPath(); ctx.arc(lx + 2, 262, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,160,0.12)';
+      ctx.beginPath(); ctx.ellipse(lx + 2, 334, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#2c4a34';
+    for (const bx of [180, 390]) {
+      ctx.fillRect(bx, 316, 52, 5); ctx.fillRect(bx + 4, 321, 5, 12); ctx.fillRect(bx + 43, 321, 5, 12);
+      ctx.fillRect(bx, 304, 52, 4);
     }
   } else { // interior
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -318,6 +427,27 @@ function drawBackground(ctx, scene, seed) {
     ctx.moveTo(PANEL_W - 95, 130); ctx.lineTo(PANEL_W - 95, 220);
     ctx.moveTo(PANEL_W - 150, 175); ctx.lineTo(PANEL_W - 40, 175);
     ctx.stroke();
+    // v3: hanging lamps with light cones + framed pictures on the wall.
+    for (const lx of [90, 250, 400]) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 66); ctx.stroke();
+      ctx.fillStyle = '#2e2a26';
+      ctx.beginPath(); ctx.moveTo(lx - 16, 82); ctx.lineTo(lx + 16, 82); ctx.lineTo(lx + 8, 64); ctx.lineTo(lx - 8, 64); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,160,0.14)';
+      ctx.beginPath(); ctx.moveTo(lx - 14, 82); ctx.lineTo(lx + 14, 82); ctx.lineTo(lx + 44, 150); ctx.lineTo(lx - 44, 150); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,160,0.9)';
+      ctx.beginPath(); ctx.arc(lx, 80, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    const frameCols = ['#7be0c3', '#ff8a5c', '#a8c8ff'];
+    for (let i = 0; i < 3; i++) {
+      const fx = 40 + i * 110;
+      ctx.fillStyle = '#3d2817'; ctx.fillRect(fx, 140, 54, 42);
+      ctx.fillStyle = frameCols[i]; ctx.globalAlpha = 0.75;
+      ctx.fillRect(fx + 5, 145, 44, 32);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath(); ctx.arc(fx + 18 + rnd() * 18, 158 + rnd() * 8, 6, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   // Stall shelves (wood planks) and ground.
@@ -329,6 +459,35 @@ function drawBackground(ctx, scene, seed) {
     ctx.fillRect(14, y + 9, PANEL_W - 28, 3);
     ctx.fillStyle = '#6e452a';
   }
+  // v3: striped stall awnings above the outdoor shelves (rooftop/harbor
+  // market scenes) — scalloped canvas that fills the band over the goods
+  // and reads instantly as "pasar" at thumbnail size. Background only:
+  // drawn behind the objects, never over them.
+  if (scene.bg === 'rooftop' || scene.bg === 'harbor') {
+    const stripeA = scene.bg === 'rooftop' ? '#c94f38' : '#2c7de8';
+    const stripeB = '#f2e6c8';
+    for (const y of shelves) {
+      const ay = y - 56;
+      for (let seg = 0; seg < 3; seg++) {
+        const ax = 16 + seg * 188;
+        const aw = 180;
+        for (let s = 0; s < 6; s++) {
+          ctx.fillStyle = s % 2 ? stripeB : stripeA;
+          ctx.globalAlpha = 0.92;
+          ctx.fillRect(ax + s * (aw / 6), ay, aw / 6 + 1, 12);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = stripeA;
+        for (let s = 0; s < 6; s++) {
+          ctx.beginPath();
+          ctx.arc(ax + s * (aw / 6) + aw / 12, ay + 12, aw / 12, 0, Math.PI);
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.fillRect(ax, ay + 16, aw, 5);
+      }
+    }
+  }
   const gg = ctx.createLinearGradient(0, 436, 0, PANEL_H);
   gg.addColorStop(0, scene.ground); gg.addColorStop(1, 'rgba(0,0,0,0.35)');
   ctx.fillStyle = scene.ground;
@@ -337,6 +496,19 @@ function drawBackground(ctx, scene, seed) {
   ctx.fillRect(0, 436, PANEL_W, PANEL_H - 436);
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
   ctx.fillRect(0, 436, PANEL_W, 3);
+  // v3: paving stones + warm light pools on the ground band.
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 9; col++) {
+      const px = 18 + col * 64 + (row % 2) * 28 + rnd() * 8;
+      const py = 452 + row * 22 + rnd() * 5;
+      ctx.beginPath(); ctx.ellipse(px, py, 24 + rnd() * 8, 7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.fillStyle = 'rgba(255,211,77,0.09)';
+  for (const px of [110, 290, 470]) {
+    ctx.beginPath(); ctx.ellipse(px, 462, 74, 13, 0, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 // ---- hunt screen -----------------------------------------------------------
@@ -501,25 +673,37 @@ function placeMarkers(pts) {
   const placed = [];
   for (const p of pts) {
     let c = clampPt(p);
-    for (let pass = 0; pass < 4; pass++) {
+    // v3: separation target 56px — two r=26 rings need 52px+ to clear
+    // each other; v2's 48px target still left rings intersecting.
+    for (let pass = 0; pass < 6; pass++) {
       let moved = false;
       for (const q of placed) {
         const dx = c.x - q.x; const dy = c.y - q.y;
         const d = Math.hypot(dx, dy);
-        if (d < 48) {
+        if (d < 56) {
           const ux = d > 0.01 ? dx / d : 1; const uy = d > 0.01 ? dy / d : 0;
-          c = clampPt({ x: q.x + ux * 48, y: q.y + uy * 48 });
+          c = clampPt({ x: q.x + ux * 56, y: q.y + uy * 56 });
           moved = true;
         }
       }
       if (!moved) break;
     }
-    // Still crowded (corner case): try the four cardinal escapes.
-    if (placed.some((q) => Math.hypot(c.x - q.x, c.y - q.y) < 38)) {
-      for (const [ox, oy] of [[48, 0], [-48, 0], [0, 48], [0, -48]]) {
-        const cand = clampPt({ x: p.x + ox, y: p.y + oy });
-        if (placed.every((q) => Math.hypot(cand.x - q.x, cand.y - q.y) >= 38)) { c = cand; break; }
+    // Still crowded (corner case): v3 tries 8-direction escapes at two
+    // radii, then keeps the candidate with the largest minimum distance
+    // (v2's 4 cardinal escapes left corner rings overlapping in shot 1).
+    if (placed.some((q) => Math.hypot(c.x - q.x, c.y - q.y) < 54)) {
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+      let best = c; let bestMin = -1;
+      for (const rad of [56, 74]) {
+        for (const [ox, oy] of dirs) {
+          const cand = clampPt({ x: p.x + ox * rad, y: p.y + oy * rad });
+          const minD = Math.min(...placed.map((q) => Math.hypot(cand.x - q.x, cand.y - q.y)));
+          if (minD > bestMin) { bestMin = minD; best = cand; }
+          if (minD >= 56) break;
+        }
+        if (bestMin >= 56) break;
       }
+      c = best;
     }
     placed.push({ x: c.x, y: c.y, tx: p.x, ty: p.y });
   }
@@ -571,24 +755,26 @@ function drawHud(ctx, game, now) {
   // Decoy warning / message banner.
   const decoyActive = level.decoys.some((d) => d.state !== 'home');
   const gliding = level.decoys.some((d) => d.state === 'gliding');
+  // v3: banners lifted clear of the panel labels (labels sit at y=107;
+  // the v2 banner bottom at y=104 touched their text in screenshots).
   if (game.msg && now < game.msgUntil) {
     const colors = { good: GREEN, bad: RED, warn: AMBER };
-    rr(ctx, 390, 62, 700, 34, 17);
+    rr(ctx, 390, 58, 700, 32, 16);
     ctx.fillStyle = 'rgba(6,24,34,0.92)'; ctx.fill();
     ctx.strokeStyle = colors[game.msgKind] || '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, game.msg, 740, 79, 13.5, colors[game.msgKind] || '#ffffff', 'center');
+    text(ctx, game.msg, 740, 74, 13.5, colors[game.msgKind] || '#ffffff', 'center');
   } else if (gliding) {
-    rr(ctx, 390, 60, 700, 44, 16);
+    rr(ctx, 390, 56, 700, 38, 14);
     ctx.fillStyle = 'rgba(6,24,34,0.92)'; ctx.fill();
     ctx.strokeStyle = AMBER; ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, 'AWAS DECOY — geseran palsu sedang kembali sendiri! Klik = -10 detik', 740, 74, 14.5, AMBER, 'center');
-    text(ctx, 'DECOY ALERT — a fake shift is gliding home on its own! Click = -10 seconds', 740, 92, 12, '#ffd9a0', 'center');
+    text(ctx, 'AWAS DECOY — geseran palsu sedang kembali sendiri! Klik = -10 detik', 740, 69, 14.5, AMBER, 'center');
+    text(ctx, 'DECOY ALERT — a fake shift is gliding home on its own! Click = -10 seconds', 740, 85, 12, '#ffd9a0', 'center');
   } else if (decoyActive) {
-    rr(ctx, 390, 60, 700, 44, 16);
+    rr(ctx, 390, 56, 700, 38, 14);
     ctx.fillStyle = 'rgba(6,24,34,0.85)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,176,46,0.7)'; ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, 'Hati-hati: ada DECOY berkeliaran — geseran yang kembali sendiri jangan diklik', 740, 74, 14, AMBER, 'center');
-    text(ctx, 'Careful: a DECOY is loose — never click a shift that glides home by itself', 740, 92, 12, '#ffd9a0', 'center');
+    text(ctx, 'Hati-hati: ada DECOY berkeliaran — geseran yang kembali sendiri jangan diklik', 740, 69, 14, AMBER, 'center');
+    text(ctx, 'Careful: a DECOY is loose — never click a shift that glides home by itself', 740, 85, 12, '#ffd9a0', 'center');
   }
 }
 

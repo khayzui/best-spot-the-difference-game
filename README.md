@@ -1,4 +1,4 @@
-# GESER HIDUP — Shift-Hunt: 36 scenes, 540 shifts, 108 medals
+# GESER HIDUP — Shift-Hunt: decoys glide home, chains to ×5 — 36 scenes, 540 shifts, 108 medals
 
 [![make.fun · best-spot-the-difference-game-20261215-0400](https://make.fun/badge/best-spot-the-difference-game-20261215-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/khayzui/best-spot-the-difference-game/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
@@ -6,7 +6,7 @@
 
 **36 levels · 540 shifts · 108 medals · 12 Indonesian scenes · decoy shifts that glide home on their own · chain streak multiplier to ×5 — a spot-the-difference game where the differences MOVE: objects shift position, rotate or swap places between the two pictures, some shifts are decoys that revert by themselves (click one and lose 10 seconds), and finding 3 shifts of one group in a row raises your score multiplier. Hunt through the night market before the stall lights go out at dawn — the last market, Pasar Terakhir, even re-shifts everything left halfway through (FASE 2).**
 
-![Mid-hunt in Pasar Malam (SERU/Normal): 8 shifts found, 7 still unfound, counter SISA GESERAN/LEFT 7/15, timer 02:41, streak multiplier ×3 with chain MAKANAN (food) 2/3, and a decoy caught gliding home with its dashed trail and DECOY kembali/going home label under the bilingual AWAS DECOY warning](screenshots/1-hunt.jpg)
+![Mid-hunt in Pasar Malam (SERU/Normal) under striped stall awnings and lit shopfronts: 8 shifts found, 7 still unfound, counter SISA GESERAN/LEFT 7/15, timer 02:41, streak multiplier ×3 with chain MAKANAN (food) 2/3, and a decoy caught gliding home with its dashed trail and DECOY kembali/going home label under the bilingual AWAS DECOY warning](screenshots/1-hunt.jpg)
 ![Campaign map: 36 levels across 12 Indonesian scenes, 47/108 medals collected, Daily Geser and Endless Geser mode cards, and the how-to-win panel](screenshots/2-campaign.jpg)
 ![Medal cabinet: all 108 campaign medals, the 12-scene roster with per-scene medal counts, and lifetime stats — shifts found, decoys hit, best chain](screenshots/3-medals.jpg)
 ![Boss scene Pasar Terakhir in FASE 2/PHASE 2: 11 shifts found, 9 left after everything re-shifted, multiplier ×4, chain TUMBUH (plants) 1/3, timer 01:37](screenshots/4-boss.jpg)
